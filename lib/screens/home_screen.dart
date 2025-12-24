@@ -16,9 +16,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _getTodos() async {
     await _databaseService.fetchTodos();
-    if (mounted) {
-      setState(() {});
-    }
+    setState(() {});
   }
 
   @override
@@ -234,7 +232,9 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 18,
-                decoration: todo.isDone ? TextDecoration.lineThrough : null,
+                decoration: todo.isDone
+                    ? TextDecoration.lineThrough
+                    : TextDecoration.none,
                 decorationColor: Colors.white70,
                 decorationThickness: 2,
               ),
