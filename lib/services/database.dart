@@ -1,8 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_application_2/models/todo.dart';
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 
-class DatabaseService {
+class DatabaseService extends ChangeNotifier {
   // ISAR Başlat
   static late Isar isar;
   static Future<void> init() async {
@@ -23,6 +24,7 @@ class DatabaseService {
   // Görev Getir
   Future<void> fetchTodos() async {
     currentTodos = await isar.todos.where().findAll();
+    notifyListeners();
   }
 
   // Görev Güncelle

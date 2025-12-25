@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_2/services/database.dart';
-import 'package:flutter_application_2/models/todo.dart'; // Doğru modeli import et
+import 'package:provider/provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -12,40 +12,22 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _todoController = TextEditingController();
-  final DatabaseService _databaseService = DatabaseService();
 
-  void _getTodos() async {
-    await _databaseService.fetchTodos();
-    setState(() {});
+  void _addTodo() {
+    if (_todoController.text.isNotEmpty) {
+      context.read<DatabaseService>().addTodo(_todoController.text);
+      _todoController.clear();
+    }
+  }
+
+  void _fetchTodo() {
+    context.read<DatabaseService>().fetchTodos();
   }
 
   @override
   void initState() {
+    _fetchTodo();
     super.initState();
-    _getTodos();
-  }
-
-  Future<void> _addTodo() async {
-    final text = _todoController.text.trim();
-    if (text.isNotEmpty) {
-      await _databaseService.addTodo(text);
-      _todoController.clear();
-      _getTodos(); // Listeyi yenile
-    }
-  }
-
-  Future<void> _toggleTodo(Todo todo) async {
-    await _databaseService.updateTodo(
-      id: todo.id,
-      text: todo.text,
-      isDone: !todo.isDone,
-    );
-    _getTodos(); // Listeyi yenile
-  }
-
-  Future<void> _deleteTodo(int id) async {
-    await _databaseService.deleteTodo(id);
-    _getTodos(); // Listeyi yenile
   }
 
   @override
@@ -78,16 +60,18 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           SafeArea(
-            child: Column(
-              children: [
-                _buildHeader(),
-                _buildInputArea(),
-                Expanded(
-                  child: _databaseService.currentTodos.isEmpty
-                      ? _buildEmptyState()
-                      : _buildTodoList(),
-                ),
-              ],
+            child: Consumer<DatabaseService>(
+              builder: (context, databaseService, child) => Column(
+                children: [
+                  _buildHeader(context, databaseService),
+                  _buildInputArea(context),
+                  Expanded(
+                    child: databaseService.currentTodos.isEmpty
+                        ? _buildEmptyState()
+                        : _buildTodoList(databaseService),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -95,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context, DatabaseService databaseService) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10),
       child: Row(
@@ -128,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
               borderRadius: BorderRadius.circular(15),
             ),
             child: Text(
-              "${_databaseService.currentTodos.where((t) => !t.isDone).length} Kalan",
+              "${databaseService.currentTodos.where((t) => !t.isDone).length} Kalan",
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
@@ -140,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildInputArea() {
+  Widget _buildInputArea(BuildContext context) {
     return Container(
       margin: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -178,15 +162,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildTodoList() {
-    // Listeyi tarihe göre (yeni en üstte) sıralayabiliriz
-    final todos = _databaseService.currentTodos.reversed.toList();
-
+  Widget _buildTodoList(DatabaseService databaseService) {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      itemCount: todos.length,
+      itemCount: databaseService.currentTodos.length,
       itemBuilder: (context, index) {
-        final todo = todos[index];
+        final todo = databaseService.currentTodos[index];
         return AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           margin: const EdgeInsets.only(bottom: 16),
@@ -207,7 +188,11 @@ class _HomeScreenState extends State<HomeScreen> {
               vertical: 4,
             ),
             leading: GestureDetector(
-              onTap: () => _toggleTodo(todo),
+              onTap: () => databaseService.updateTodo(
+                id: todo.id,
+                isDone: !todo.isDone,
+                text: todo.text,
+              ),
               child: Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -244,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Icons.delete_outline,
                 color: Colors.white.withAlpha(150),
               ),
-              onPressed: () => _deleteTodo(todo.id),
+              onPressed: () => databaseService.deleteTodo(todo.id),
             ),
           ),
         );
